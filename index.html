@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="橡皮障相機">
+<meta name="theme-color" content="#000000">
+<title>橡皮障相機</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@400;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#000;color:#fff;font:16px/1.4 -apple-system,"PingFang TC",sans-serif;overflow:hidden;overscroll-behavior:none}
+body{display:flex;flex-direction:column;align-items:center;gap:10px;
+  padding:max(10px,env(safe-area-inset-top)) 10px max(12px,env(safe-area-inset-bottom))}
+#bar{width:100%;max-width:720px;display:flex;gap:8px;align-items:center;
+  background:#1c1c1e;border-radius:14px;padding:4px 6px 4px 14px}
+#name{flex:1;min-width:0;background:none;border:0;color:#fff;font-size:20px;padding:10px 0;outline:none}
+#name::placeholder{color:#8e8e93}
+.ib{width:44px;height:44px;border:0;border-radius:12px;background:none;color:#aeaeb2;font-size:20px;display:grid;place-items:center}
+#vf{position:relative;width:min(100%,calc((100dvh - 230px) * .75));aspect-ratio:3/4;
+  background:#111;border-radius:10px;overflow:hidden;flex:none}
+#vf video,#vf canvas{position:absolute;inset:0;width:100%;height:100%}
+#vf video{object-fit:cover}
+#ov{touch-action:none}
+#msg{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;color:#aeaeb2}
+#msg button{margin-top:12px}
+#flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .25s}
+#tools{display:flex;gap:8px;min-height:34px}
+.pill{height:34px;min-width:46px;padding:0 12px;border:0;border-radius:17px;background:#2c2c2e;color:#fff;font-weight:600;font-size:14px}
+.pill.on{background:#ffd60a;color:#000}
+#row{width:100%;max-width:520px;display:flex;align-items:center;justify-content:space-between;padding:0 18px}
+#thumb{width:58px;height:58px;border-radius:10px;background:#1c1c1e center/cover;border:1px solid #3a3a3c}
+#shutter{width:78px;height:78px;border-radius:50%;border:4px solid #fff;background:none;padding:4px}
+#shutter span{display:block;width:100%;height:100%;border-radius:50%;background:#fff;transition:transform .1s}
+#shutter:active span{transform:scale(.9)}
+#shutter:disabled span{background:#8e8e93}
+.btn{height:48px;padding:0 22px;border:0;border-radius:14px;font-size:17px;font-weight:600;background:#0a84ff;color:#fff}
+.btn.gray{background:#2c2c2e}
+#toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 70px);transform:translate(-50%,-20px);
+  background:rgba(44,44,46,.95);padding:10px 18px;border-radius:20px;font-weight:600;opacity:0;transition:.25s;pointer-events:none;z-index:9}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+.sheet{position:fixed;inset:0;background:rgba(0,0,0,.92);display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px;
+  padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom));z-index:5}
+.sheet.open{display:flex}
+#result{max-width:100%;max-height:calc(100dvh - 190px);border-radius:8px}
+.acts{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+#set .panel{width:min(100%,420px);background:#1c1c1e;border-radius:16px;padding:8px 18px 18px}
+.line{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid #2c2c2e}
+.seg{display:flex;background:#2c2c2e;border-radius:9px;padding:2px}
+.seg button{border:0;background:none;color:#fff;padding:7px 12px;border-radius:7px;font-size:14px}
+.seg button.on{background:#636366}
+input[type=checkbox]{width:24px;height:24px}
+.note{color:#8e8e93;font-size:13px;margin:12px 0}
+</style>
+</head>
+<body>
+
+<div id="bar">
+  <input id="name" placeholder="輸入患者姓名" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done">
+  <button class="ib" id="clear" aria-label="清除">✕</button>
+  <button class="ib" id="gear" aria-label="設定">⚙︎</button>
+</div>
+
+<div id="vf">
+  <video id="video" playsinline muted autoplay></video>
+  <canvas id="ov"></canvas>
+  <div id="msg">正在開啟相機…</div>
+  <div id="flash"></div>
+</div>
+
+<div id="tools"></div>
+
+<div id="row">
+  <div id="thumb"></div>
+  <button id="shutter" aria-label="拍照" disabled><span></span></button>
+  <div style="width:58px"></div>
+</div>
+
+<div class="sheet" id="res">
+  <img id="result" alt="合成後的照片">
+  <div class="acts">
+    <button class="btn" id="save">儲存到相簿</button>
+    <button class="btn gray" id="again">繼續拍</button>
+  </div>
+</div>
+
+<div class="sheet" id="set">
+  <div class="panel">
+    <div class="line"><span>年份</span>
+      <div class="seg"><button data-roc="0">西元</button><button data-roc="1">民國</button></div></div>
+    <label class="line"><span>同時保存未加姓名單的原始照片</span><input type="checkbox" id="keepOrig"></label>
+    <div class="line"><span>姓名單位置與大小</span><button class="pill" id="reset">重設</button></div>
+    <p class="note">在相機畫面上可直接拖曳姓名單、雙指縮放。<br>照片只在這支手機的瀏覽器裡處理，不會上傳到任何伺服器或 AI。</p>
+    <button class="btn" id="done" style="width:100%">完成</button>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const video = $('video'), ov = $('ov'), vf = $('vf');
+const FONT = '"LXGW WenKai TC","Kaiti TC","STKaiti","BiauKai",serif';
+const INK = '#13235c';
+
+// ---------- 設定（存在本機瀏覽器） ----------
+const store = {
+  get(k, d){ try{ const v = localStorage.getItem('rdc.'+k); return v===null ? d : JSON.parse(v) }catch(e){ return d } },
+  set(k, v){ try{ localStorage.setItem('rdc.'+k, JSON.stringify(v)) }catch(e){} }
+};
+const DEF = {cx:.5, cy:.84, wf:.58};
+let card = store.get('card', DEF);
+let roc = store.get('roc', false);
+let keepOrig = store.get('keepOrig', false);
+
+// ---------- 手寫抖動 ----------
+function rnd(seed){ let x = seed>>>0 || 1; return () => (x = (Math.imul(x,1664525)+1013904223)>>>0) / 4294967296; }
+function pad(n){ return String(n).padStart(2,'0') }
+function dateText(d){
+  const y = d.getFullYear() - (roc ? 1911 : 0);
+  return `${y}/${pad(d.getMonth()+1)}/${pad(d.getDate())}  ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+function hwLine(ctx, text, x, y, size, seed, maxW){
+  const chars = [...text];
+  ctx.font = `${size}px ${FONT}`;
+  const total = chars.reduce((t,c) => t + ctx.measureText(c).width*.96, 0);
+  if (total > maxW) size *= maxW/total;
+  chars.forEach((c,i) => {
+    const r = rnd(seed*7919 + i*104729 + c.codePointAt(0)*31);
+    const a = (r()-.5)*.15, dy = (r()-.5)*size*.1, sc = .93 + r()*.12;
+    ctx.font = `${size*sc}px ${FONT}`;
+    const w = ctx.measureText(c).width;
+    ctx.save(); ctx.translate(x + w/2, y + dy); ctx.rotate(a);
+    ctx.fillText(c, -w/2, 0); ctx.restore();
+    x += w*.96;
+  });
+}
+// 畫姓名單：(cx,cy) 中心、w 外框寬（像素）。預覽與成品共用同一個函式
+function drawCard(ctx, cx, cy, w, name, date){
+  const u = w/300, pw = 270*u, ph = 135*u;
+  ctx.save();
+  ctx.translate(cx, cy); ctx.rotate(-1.8*Math.PI/180);
+  ctx.shadowColor = 'rgba(0,0,0,.28)'; ctx.shadowBlur = 6*u; ctx.shadowOffsetX = 1.5*u; ctx.shadowOffsetY = 3*u;
+  ctx.fillStyle = '#fdfbf5';
+  ctx.beginPath(); ctx.roundRect ? ctx.roundRect(-pw/2,-ph/2,pw,ph,3*u) : ctx.rect(-pw/2,-ph/2,pw,ph); ctx.fill();
+  ctx.shadowColor = 'transparent';
+  ctx.strokeStyle = 'rgba(40,80,200,.12)'; ctx.lineWidth = Math.max(1,u);
+  for (const ly of [-ph/2+58*u, -ph/2+102*u]) { ctx.beginPath(); ctx.moveTo(-pw/2+8*u, ly); ctx.lineTo(pw/2-8*u, ly); ctx.stroke(); }
+  ctx.fillStyle = INK; ctx.textBaseline = 'alphabetic';
+  const left = -pw/2 + 18*u, maxW = pw - 34*u;
+  const nm = name.trim() ? name.trim() : '＿＿＿＿';
+  hwLine(ctx, '姓名：' + nm, left, -ph/2 + 52*u, 32*u, 11, maxW);
+  hwLine(ctx, dateText(date), left, -ph/2 + 96*u, 24*u, 23, maxW);
+  ctx.restore();
+}
+
+// ---------- 預覽 overlay ----------
+let W = 0, H = 0;
+function fit(){
+  const r = vf.getBoundingClientRect(), dpr = devicePixelRatio || 1;
+  W = r.width; H = r.height;
+  ov.width = Math.round(W*dpr); ov.height = Math.round(H*dpr);
+  ov.getContext('2d').setTransform(dpr,0,0,dpr,0,0);
+  draw();
+}
+function draw(){
+  const ctx = ov.getContext('2d');
+  ctx.clearRect(0,0,W,H);
+  drawCard(ctx, card.cx*W, card.cy*H, card.wf*W, $('name').value, new Date());
+}
+new ResizeObserver(fit).observe(vf);
+setInterval(draw, 1000);
+const fontLoad = () => document.fonts && document.fonts.load(`32px "LXGW WenKai TC"`, '姓名：0123456789/:' + $('name').value).then(draw).catch(()=>{});
+fontLoad();
+
+// ---------- 拖曳 / 雙指縮放 ----------
+const pts = new Map(); let start = null;
+function inCard(x,y){ const w = card.wf*W, h = w*.5; return Math.abs(x-card.cx*W) < w/2 + 20 && Math.abs(y-card.cy*H) < h/2 + 20; }
+ov.addEventListener('pointerdown', e => {
+  const r = ov.getBoundingClientRect(), x = e.clientX-r.left, y = e.clientY-r.top;
+  if (pts.size === 0 && !inCard(x,y)) return;
+  ov.setPointerCapture(e.pointerId); pts.set(e.pointerId, {x,y});
+  start = {card:{...card}, pts:new Map([...pts].map(([k,v]) => [k,{...v}]))};
+});
+ov.addEventListener('pointermove', e => {
+  if (!pts.has(e.pointerId)) return;
+  const r = ov.getBoundingClientRect();
+  pts.set(e.pointerId, {x:e.clientX-r.left, y:e.clientY-r.top});
+  const a = [...pts.values()], b = [...start.pts.values()];
+  const clamp = (v,lo,hi) => Math.min(hi, Math.max(lo, v));
+  if (a.length >= 2 && b.length >= 2) {
+    const d = (p,q) => Math.hypot(p.x-q.x, p.y-q.y);
+    card.wf = clamp(start.card.wf * d(a[0],a[1]) / d(b[0],b[1]), .25, .95);
+  } else if (a.length === 1 && b.length === 1) {
+    card.cx = clamp(start.card.cx + (a[0].x-b[0].x)/W, .1, .9);
+    card.cy = clamp(start.card.cy + (a[0].y-b[0].y)/H, .08, .92);
+  }
+  draw();
+});
+const up = e => { if (!pts.delete(e.pointerId)) return;
+  start = {card:{...card}, pts:new Map([...pts].map(([k,v]) => [k,{...v}]))}; store.set('card', card); };
+ov.addEventListener('pointerup', up); ov.addEventListener('pointercancel', up);
+
+// ---------- 相機 ----------
+let track = null;
+async function startCam(){
+  try {
+    const s = await navigator.mediaDevices.getUserMedia({ audio:false, video:{
+      facingMode:{ideal:'environment'}, width:{ideal:4032}, height:{ideal:3024}, aspectRatio:{ideal:4/3} }});
+    video.srcObject = s; await video.play();
+    track = s.getVideoTracks()[0];
+    $('msg').style.display = 'none'; $('shutter').disabled = false;
+    buildTools();
+  } catch (err) {
+    $('msg').innerHTML = '';
+    const p = document.createElement('div');
+    p.textContent = '無法開啟相機。請確認是用 Safari 開啟此網址，並在「設定 › Safari › 相機」允許存取。';
+    const b = document.createElement('button'); b.className = 'btn'; b.textContent = '再試一次'; b.onclick = startCam;
+    $('msg').append(p, b);
+  }
+}
+function buildTools(){
+  const caps = track.getCapabilities ? track.getCapabilities() : {};
+  const box = $('tools'); box.innerHTML = '';
+  if (caps.zoom) {
+    const zs = [1,2,3].filter(z => z >= caps.zoom.min && z <= caps.zoom.max);
+    zs.forEach(z => { const b = document.createElement('button'); b.className = 'pill' + (z===1?' on':''); b.textContent = z+'×';
+      b.onclick = () => track.applyConstraints({advanced:[{zoom:z}]}).then(() => {
+        box.querySelectorAll('.z').forEach(x => x.classList.toggle('on', x===b)); }).catch(()=>{});
+      b.classList.add('z'); box.append(b); });
+  }
+  if (caps.torch) {
+    let on = false; const b = document.createElement('button'); b.className = 'pill'; b.textContent = '補光';
+    b.onclick = () => { on = !on; track.applyConstraints({advanced:[{torch:on}]}).then(() => b.classList.toggle('on', on)).catch(()=>{}); };
+    box.append(b);
+  }
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && (!track || track.readyState === 'ended')) startCam();
+});
+
+// ---------- EXIF：寫入拍攝時間與時區，讓相簿依拍攝時間排序 ----------
+function exifApp1(d){
+  const enc = t => Array.from(t, c => c.charCodeAt(0));
+  const ts = `${d.getFullYear()}:${pad(d.getMonth()+1)}:${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}\0`;
+  const o = -d.getTimezoneOffset(), tz = (o>=0?'+':'-') + pad(Math.floor(Math.abs(o)/60)) + ':' + pad(Math.abs(o)%60) + '\0';
+  const ifd0 = [[0x0131,2,enc('RubberDamCam web (on-device label)\0')],[0x0132,2,enc(ts)],[0x8769,4,null]];
+  const exif = [[0x9003,2,enc(ts)],[0x9004,2,enc(ts)],[0x9011,2,enc(tz)]];
+  const dataLen = es => es.reduce((t,e) => t + (e[2] && e[2].length>4 ? e[2].length + (e[2].length&1) : 0), 0);
+  const ifdSize = es => 2 + es.length*12 + 4;
+  const data0 = 8 + ifdSize(ifd0), exifStart = data0 + dataLen(ifd0), data1 = exifStart + ifdSize(exif);
+  const t = [0x49,0x49,0x2A,0x00];
+  const u16 = v => t.push(v&255, v>>8&255), u32 = v => t.push(v&255, v>>8&255, v>>16&255, v>>>24&255);
+  u32(8);
+  const ifd = (es, dataOff, ptr) => { const extra = []; u16(es.length);
+    for (const [tag,type,val] of es) { u16(tag); u16(type);
+      if (type === 4) { u32(1); u32(ptr); }
+      else { u32(val.length);
+        if (val.length <= 4) { const v = val.slice(); while (v.length<4) v.push(0); t.push(...v); }
+        else { u32(dataOff + extra.length); extra.push(...val); if (val.length&1) extra.push(0); } } }
+    u32(0); t.push(...extra); };
+  ifd(ifd0, data0, exifStart); ifd(exif, data1, 0);
+  const len = 2 + 6 + t.length;
+  return new Uint8Array([0xFF,0xE1, len>>8&255, len&255, 0x45,0x78,0x69,0x66,0,0, ...t]);
+}
+async function toJpegFile(canvas, date, fname){
+  const blob = await new Promise(r => canvas.toBlob(r, 'image/jpeg', .92));
+  const b = new Uint8Array(await blob.arrayBuffer()), app1 = exifApp1(date);
+  const out = new Uint8Array(b.length + app1.length);
+  out.set(b.subarray(0,2), 0); out.set(app1, 2); out.set(b.subarray(2), 2 + app1.length);
+  return new File([out], fname, {type:'image/jpeg', lastModified:date.getTime()});
+}
+
+// ---------- 拍照 → 本機合成 ----------
+let files = [], resultURL = null;
+async function shoot(){
+  const name = $('name').value.trim();
+  if (!name) { toast('請先輸入患者姓名'); $('name').focus(); return; }
+  if (!video.videoWidth) return;
+  $('name').blur();
+  const date = new Date();
+  $('flash').style.transition = 'none'; $('flash').style.opacity = 1;
+  requestAnimationFrame(() => { $('flash').style.transition = 'opacity .3s'; $('flash').style.opacity = 0; });
+  $('shutter').disabled = true;
+  try {
+    await (document.fonts ? document.fonts.load(`32px "LXGW WenKai TC"`, '姓名：0123456789/:' + name) : 0);
+    const vw = video.videoWidth, vh = video.videoHeight, a = W/H;
+    let sw = vw, sh = vh, sx = 0, sy = 0;
+    if (vw/vh > a) { sw = vh*a; sx = (vw-sw)/2; } else { sh = vw/a; sy = (vh-sh)/2; }
+    const c = document.createElement('canvas'); c.width = Math.round(sw); c.height = Math.round(sh);
+    const ctx = c.getContext('2d');
+    ctx.drawImage(video, sx, sy, sw, sh, 0, 0, c.width, c.height);
+    let orig = null;
+    if (keepOrig) { orig = document.createElement('canvas'); orig.width = c.width; orig.height = c.height; orig.getContext('2d').drawImage(c, 0, 0); }
+    drawCard(ctx, card.cx*c.width, card.cy*c.height, card.wf*c.width, name, date);
+    const stamp = `${date.getFullYear()}${pad(date.getMonth()+1)}${pad(date.getDate())}_${pad(date.getHours())}${pad(date.getMinutes())}${pad(date.getSeconds())}`;
+    files = [await toJpegFile(c, date, `rubberdam_${stamp}.jpg`)];
+    if (orig) files.unshift(await toJpegFile(orig, date, `rubberdam_${stamp}_original.jpg`));
+    if (resultURL) URL.revokeObjectURL(resultURL);
+    resultURL = URL.createObjectURL(files[files.length-1]);
+    $('result').src = resultURL; $('thumb').style.backgroundImage = `url(${resultURL})`;
+    $('save').textContent = files.length > 1 ? '儲存 2 張到相簿' : '儲存到相簿';
+    $('res').classList.add('open');
+  } catch (e) { toast('拍攝失敗，請再試一次'); }
+  $('shutter').disabled = false;
+}
+async function save(){
+  if (navigator.canShare && navigator.canShare({files})) {
+    try { await navigator.share({files}); $('res').classList.remove('open'); toast('請在選單點「儲存影像」'); }
+    catch (e) { if (e.name !== 'AbortError') toast('無法開啟分享選單'); }
+  } else {
+    files.forEach(f => { const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; a.click(); });
+    $('res').classList.remove('open'); toast('已下載');
+  }
+}
+
+// ---------- UI ----------
+let tt;
+function toast(s){ const t = $('toast'); t.textContent = s; t.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('show'), 1800); }
+$('shutter').onclick = shoot;
+$('save').onclick = save;
+$('again').onclick = () => $('res').classList.remove('open');
+$('thumb').onclick = () => { if (resultURL) $('res').classList.add('open'); };
+$('name').addEventListener('input', () => { draw(); fontLoad(); });
+$('name').addEventListener('keydown', e => { if (e.key === 'Enter') $('name').blur(); });
+$('clear').onclick = () => { $('name').value = ''; draw(); $('name').focus(); };
+$('gear').onclick = () => { syncSet(); $('set').classList.add('open'); };
+$('done').onclick = () => $('set').classList.remove('open');
+function syncSet(){
+  document.querySelectorAll('[data-roc]').forEach(b => b.classList.toggle('on', (b.dataset.roc==='1') === roc));
+  $('keepOrig').checked = keepOrig;
+}
+document.querySelectorAll('[data-roc]').forEach(b => b.onclick = () => { roc = b.dataset.roc === '1'; store.set('roc', roc); syncSet(); draw(); });
+$('keepOrig').onchange = e => { keepOrig = e.target.checked; store.set('keepOrig', keepOrig); };
+$('reset').onclick = () => { card = {...DEF}; store.set('card', card); draw(); toast('已重設'); };
+
+fit(); startCam();
+}
+</script>
+</body>
+</html>
