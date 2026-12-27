@@ -1,0 +1,33 @@
+{
+  "name": "再一道就好",
+  "short_name": "再一道就好",
+  "description": "讓角色照你的手打 BMS，拖一下就放進 OBS。朋友也能走進店裡，站在你旁邊看。",
+  "lang": "zh-Hant-TW",
+  "dir": "ltr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0e0b1a",
+  "theme_color": "#0e0b1a",
+  "categories": ["games", "music", "entertainment"],
+  "prefer_related_applications": false,
+  "launch_handler": { "client_mode": "focus-existing" },
+  "share_target": { "action": "./", "method": "GET", "params": { "title": "st", "text": "sx", "url": "su" } },
+  "icons": [
+    { "src": "assets/web-icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "assets/web-icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "assets/web-mask-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "assets/web-mask-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "screenshots": [
+    { "src": "assets/web-wide-1.jpg", "sizes": "1280x720", "type": "image/jpeg", "form_factor": "wide", "label": "角色照你的手打，放在直播畫面上" },
+    { "src": "assets/web-wide-2.jpg", "sizes": "1280x720", "type": "image/jpeg", "form_factor": "wide", "label": "朋友走進店裡，站在旁邊看" },
+    { "src": "assets/web-tall-1.jpg", "sizes": "720x1280", "type": "image/jpeg", "form_factor": "narrow", "label": "手機打開就能走進店裡" },
+    { "src": "assets/web-tall-2.jpg", "sizes": "720x1280", "type": "image/jpeg", "form_factor": "narrow", "label": "六種造型可以換" }
+  ],
+  "shortcuts": [
+    { "name": "我要直播", "short_name": "我要直播", "description": "把 YouTube 直播放到機台上", "url": "./?go=live", "icons": [{ "src": "assets/web-icon-192.png", "sizes": "192x192", "type": "image/png" }] },
+    { "name": "去看別人打", "short_name": "看別人打", "description": "走進遊戲廳", "url": "./?go=watch", "icons": [{ "src": "assets/web-icon-192.png", "sizes": "192x192", "type": "image/png" }] }
+  ]
+}
