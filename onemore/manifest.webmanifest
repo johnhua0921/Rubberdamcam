@@ -1,7 +1,7 @@
 {
   "name": "再一道就好",
   "short_name": "再一道就好",
-  "description": "讓角色照你的手打 BMS，拖一下就放進 OBS。朋友也能走進店裡，站在你旁邊看。",
+  "description": "你照常打 BMS，角色就照你的手打。朋友走進店裡，站在你旁邊看。",
   "lang": "zh-Hant-TW",
   "dir": "ltr",
   "start_url": "./",
@@ -21,7 +21,7 @@
     { "src": "assets/web-mask-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ],
   "screenshots": [
-    { "src": "assets/web-wide-1.jpg", "sizes": "1280x720", "type": "image/jpeg", "form_factor": "wide", "label": "角色照你的手打，放在直播畫面上" },
+    { "src": "assets/web-wide-1.jpg", "sizes": "1280x720", "type": "image/jpeg", "form_factor": "wide", "label": "角色照你的手打" },
     { "src": "assets/web-wide-2.jpg", "sizes": "1280x720", "type": "image/jpeg", "form_factor": "wide", "label": "朋友走進店裡，站在旁邊看" },
     { "src": "assets/web-tall-1.jpg", "sizes": "720x1280", "type": "image/jpeg", "form_factor": "narrow", "label": "手機打開就能走進店裡" },
     { "src": "assets/web-tall-2.jpg", "sizes": "720x1280", "type": "image/jpeg", "form_factor": "narrow", "label": "六種造型可以換" }
